@@ -1,8 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Integration, Prisma } from '@prisma/client';
+import { IntegrationType, type Integration, type Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProspectsService } from '../prospects/prospects.service';
 import { TendersService } from '../tenders/tenders.service';
 import { IntegrationsService } from './integrations.service';
 import {
@@ -16,6 +17,10 @@ import {
 } from './normalize';
 
 const MAX_TENDERS_PER_REQUEST = 1000;
+const MAX_PROSPECTS_PER_REQUEST = 500;
+
+// Found companies come from systems that search for them, not from site forms or bots.
+const PROSPECT_SOURCES: IntegrationType[] = [IntegrationType.agent, IntegrationType.parser];
 
 @Injectable()
 export class IntakeService {
@@ -23,6 +28,7 @@ export class IntakeService {
     private readonly prisma: PrismaService,
     private readonly integrationsService: IntegrationsService,
     private readonly tendersService: TendersService,
+    private readonly prospectsService: ProspectsService,
     private readonly auditService: AuditService,
     private readonly configService: ConfigService
   ) {}
@@ -174,6 +180,57 @@ export class IntakeService {
         created: result.created,
         updated: result.updated,
         skipped: result.skipped,
+        errors: result.errors.slice(0, 20)
+      },
+      errorMessage: result.errors.length > 0 ? `${result.errors.length} item(s) rejected` : undefined
+    });
+
+    return { success: true, received: items.length, ...result };
+  }
+
+  /**
+   * Stores companies found by an agent (JAXGO radar or another searcher).
+   * Accepts {"items": [...]}, a bare list or a single object.
+   */
+  async importProspects(integration: Integration, body: unknown) {
+    if (!PROSPECT_SOURCES.includes(integration.type)) {
+      const reason = 'Found companies are accepted only from integrations of type "agent" or "parser"';
+      await this.logError(integration, 'prospect.import', reason);
+      throw new BadRequestException(reason);
+    }
+
+    const items = Array.isArray(body)
+      ? body
+      : isRecord(body) && Array.isArray(body.items)
+        ? body.items
+        : isRecord(body)
+          ? [body]
+          : undefined;
+
+    if (!items || items.length === 0) {
+      await this.logError(integration, 'prospect.import', 'Expected {"items": [...]}');
+      throw new BadRequestException('Expected {"items": [...]}');
+    }
+
+    if (items.length > MAX_PROSPECTS_PER_REQUEST) {
+      const reason = `At most ${MAX_PROSPECTS_PER_REQUEST} companies per request`;
+      await this.logError(integration, 'prospect.import', reason, { received: items.length });
+      throw new BadRequestException(reason);
+    }
+
+    const result = await this.prospectsService.importItems(items, { integration });
+
+    await this.integrationsService.writeLog({
+      integrationId: integration.id,
+      operation: 'prospect.import',
+      status:
+        result.errors.length === 0 ? 'success' : result.errors.length === items.length ? 'error' : 'partial',
+      request: { received: items.length },
+      response: {
+        created: result.created,
+        updated: result.updated,
+        skipped: result.skipped,
+        sentToReview: result.sentToReview,
         errors: result.errors.slice(0, 20)
       },
       errorMessage: result.errors.length > 0 ? `${result.errors.length} item(s) rejected` : undefined

@@ -23,6 +23,10 @@ const permissions = [
   ['tenders.create', 'Создание тендеров'],
   ['tenders.update', 'Редактирование тендеров'],
   ['tenders.delete', 'Удаление тендеров'],
+  ['prospects.view', 'Просмотр раздела «Поиск клиентов»'],
+  ['prospects.create', 'Импорт найденных компаний'],
+  ['prospects.update', 'Работа с найденными компаниями'],
+  ['prospects.delete', 'Удаление найденных компаний'],
   ['roles.view', 'Просмотр ролей'],
   ['work_sessions.view', 'Просмотр рабочих сессий'],
   ['audit.view', 'Просмотр журнала действий'],
@@ -94,7 +98,10 @@ async function main() {
       'leads.convert',
       'tenders.view',
       'tenders.create',
-      'tenders.update'
+      'tenders.update',
+      'prospects.view',
+      'prospects.create',
+      'prospects.update'
     ].includes(permission.code)
   );
 

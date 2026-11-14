@@ -19,6 +19,12 @@ const navigation: NavigationItem[] = [
   { href: '/clients', label: 'Клиенты', title: 'Клиенты', permission: 'clients.view' },
   { href: '/leads', label: 'Лиды', title: 'Лиды', permission: 'leads.view' },
   { href: '/tenders', label: 'Тендеры', title: 'Тендеры', permission: 'tenders.view' },
+  {
+    href: '/prospects',
+    label: 'Поиск клиентов',
+    title: 'Поиск клиентов',
+    permission: 'prospects.view'
+  },
   { href: '/users', label: 'Сотрудники', title: 'Сотрудники', permission: 'users.view' },
   {
     href: '/settings/integrations',

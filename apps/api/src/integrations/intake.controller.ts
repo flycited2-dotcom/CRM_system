@@ -28,6 +28,12 @@ export class IntakeController {
     return this.intakeService.createLead(request.integration!, body);
   }
 
+  @Post('intake/prospects')
+  @HttpCode(200)
+  importProspects(@Body() body: unknown, @Req() request: RequestWithIntegration) {
+    return this.intakeService.importProspects(request.integration!, body);
+  }
+
   @Post('intake/tenders')
   @HttpCode(200)
   importTenders(@Body() body: Record<string, unknown>, @Req() request: RequestWithIntegration) {

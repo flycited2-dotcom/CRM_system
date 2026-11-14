@@ -88,6 +88,25 @@ enum TenderStatus {
   missed
 }
 
+// Funnel for companies found by an agent (JAXGO): from the find to the first deal.
+enum ProspectStatus {
+  new
+  review
+  qualified
+  contact_approved
+  in_progress
+  won
+  lost
+}
+
+// Whether the company may be contacted with an offer. Only a person sets opted_in,
+// together with the basis for it.
+enum ConsentStatus {
+  unknown
+  opted_in
+  not_allowed
+}
+
 model User {
   id             String         @id @default(uuid()) @db.Uuid
   fullName       String         @map("full_name")
@@ -112,6 +131,7 @@ model User {
   assignedClients Client[]       @relation("ClientResponsible")
   assignedLeads   Lead[]         @relation("LeadResponsible")
   assignedTenders Tender[]       @relation("TenderResponsible")
+  assignedProspects Prospect[]   @relation("ProspectResponsible")
   clientComments ClientComment[] @relation("ClientCommentAuthor")
   clientFiles    ClientFile[]    @relation("ClientFileUploader")
 
@@ -226,6 +246,7 @@ model Client {
   comments          ClientComment[]
   files             ClientFile[]
   leads             Lead[]
+  prospects         Prospect[]
 
   @@index([responsibleUserId])
   @@index([status, type])
@@ -310,6 +331,7 @@ model Integration {
   logs        IntegrationLog[]
   leads       Lead[]
   tenders     Tender[]
+  prospects   Prospect[]
 
   @@index([status])
   @@map("integrations")
@@ -437,4 +459,64 @@ model ClientFile {
   @@index([clientId, createdAt])
   @@index([uploadedById])
   @@map("client_files")
+}
+
+// A company an agent found as a possible JAXGO customer, before any contact.
+// Notes and history live in activity_logs with entityType = 'prospect'.
+model Prospect {
+  id                String         @id @default(uuid()) @db.Uuid
+  company           String
+  inn               String?
+  website           String?
+  // Host of the website without "www.": one of the keys duplicates are found by.
+  domain            String?
+  country           String         @default("Россия")
+  city              String?
+  sector            String?
+  // Hypothesis of the problem the company has, as the source described it.
+  problem           String?
+  evidenceUrl       String?        @map("evidence_url")
+  evidenceNote      String?        @map("evidence_note")
+  // General company contacts (not personal ones).
+  contactEmail      String?        @map("contact_email")
+  contactPhone      String?        @map("contact_phone")
+  consentStatus     ConsentStatus  @default(unknown) @map("consent_status")
+  // What allows contacting the company: who agreed, when, how. Required for opted_in.
+  consentBasis      String?        @map("consent_basis")
+  // Prioritisation heuristic 0-100, never a probability of a deal.
+  score             Int            @default(0)
+  scoreReason       String?        @map("score_reason")
+  // Why the prospect was sent to manual review on arrival.
+  reviewReason      String?        @map("review_reason")
+  status            ProspectStatus @default(new)
+  proposalDraft     String?        @map("proposal_draft")
+  responsibleUserId String?        @map("responsible_user_id") @db.Uuid
+  responsibleUser   User?          @relation("ProspectResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
+  clientId          String?        @map("client_id") @db.Uuid
+  client            Client?        @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  source            String?
+  integrationId     String?        @map("integration_id") @db.Uuid
+  integration       Integration?   @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  externalId        String?        @map("external_id")
+  // Normalised company name + country + city.
+  fingerprint       String
+  payloadJson       Json?          @map("payload_json")
+  firstSeenAt       DateTime       @default(now()) @map("first_seen_at")
+  lastSeenAt        DateTime       @default(now()) @map("last_seen_at")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+  deletedAt         DateTime?      @map("deleted_at")
+  createdBy         String?        @map("created_by") @db.Uuid
+  updatedBy         String?        @map("updated_by") @db.Uuid
+
+  @@unique([integrationId, externalId])
+  @@index([status, score])
+  @@index([inn])
+  @@index([domain])
+  @@index([fingerprint])
+  @@index([source])
+  @@index([responsibleUserId])
+  @@index([deletedAt])
+  @@index([createdAt])
+  @@map("prospects")
 }

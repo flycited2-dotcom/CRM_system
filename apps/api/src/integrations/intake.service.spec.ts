@@ -26,6 +26,7 @@ describe('IntakeService.createLead', () => {
   };
   const integrationsService = { writeLog: jest.fn() };
   const tendersService = { importFromIntegration: jest.fn() };
+  const prospectsService = { importItems: jest.fn() };
   const auditService = { log: jest.fn() };
   const configService = { get: jest.fn().mockReturnValue(undefined) };
   const integration = { id: 'integration-1', code: 'splihub.ru' };
@@ -35,6 +36,7 @@ describe('IntakeService.createLead', () => {
       prisma as never,
       integrationsService as never,
       tendersService as never,
+      prospectsService as never,
       auditService as never,
       configService as never
     );
@@ -142,6 +144,7 @@ describe('IntakeService.importTenders', () => {
       {} as never,
       integrationsService as never,
       { importFromIntegration: jest.fn() } as never,
+      {} as never,
       { log: jest.fn() } as never,
       { get: jest.fn() } as never
     );
@@ -205,5 +208,42 @@ describe('IntegrationsService keys', () => {
     prisma.integration.findUnique.mockClear();
     await expect(service.authenticate('not-a-key')).resolves.toBeNull();
     expect(prisma.integration.findUnique).not.toHaveBeenCalled();
+  });
+});
+
+describe('IntakeService.importProspects', () => {
+  const integrationsService = { writeLog: jest.fn() };
+  const prospectsService = {
+    importItems: jest.fn().mockResolvedValue({ created: 1, updated: 0, skipped: 0, sentToReview: 0, errors: [] })
+  };
+  const service = new IntakeService(
+    {} as never,
+    integrationsService as never,
+    {} as never,
+    prospectsService as never,
+    { log: jest.fn() } as never,
+    { get: jest.fn() } as never
+  );
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('accepts companies only from agents and parsers', async () => {
+    await expect(
+      service.importProspects({ id: 'site-1', type: 'site' } as never, { items: [{ company: 'Ромашка' }] })
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prospectsService.importItems).not.toHaveBeenCalled();
+    expect(integrationsService.writeLog).toHaveBeenCalledWith(expect.objectContaining({ status: 'error' }));
+  });
+
+  it('passes a single object or a list to the import and logs the result', async () => {
+    const integration = { id: 'agent-1', type: 'agent', code: 'jaxgo-radar' };
+
+    const result = await service.importProspects(integration as never, { company: 'Ромашка' });
+
+    expect(prospectsService.importItems).toHaveBeenCalledWith([{ company: 'Ромашка' }], { integration });
+    expect(result).toMatchObject({ success: true, received: 1, created: 1 });
+    expect(integrationsService.writeLog).toHaveBeenCalledWith(
+      expect.objectContaining({ operation: 'prospect.import', status: 'success' })
+    );
   });
 });

@@ -11,6 +11,7 @@ import { IntegrationsModule } from './integrations/integrations.module';
 import { LeadsModule } from './leads/leads.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RolesModule } from './roles/roles.module';
+import { ProspectsModule } from './prospects/prospects.module';
 import { TendersModule } from './tenders/tenders.module';
 import { UsersModule } from './users/users.module';
 import { WorkSessionsModule } from './work-sessions/work-sessions.module';
@@ -49,6 +50,7 @@ import { WorkSessionsModule } from './work-sessions/work-sessions.module';
     ClientsModule,
     LeadsModule,
     TendersModule,
+    ProspectsModule,
     IntegrationsModule,
     UsersModule,
     RolesModule

@@ -713,3 +713,162 @@ export async function rotateIntegrationKey(id: string) {
 export async function fetchIntegrationLogs(id: string) {
   return apiRequest<IntegrationLogRow[]>(`/integrations/${id}/logs?limit=30`);
 }
+
+// "Поиск клиентов": companies found by an agent before any contact (JAXGO).
+export type ProspectStatus =
+  | 'new'
+  | 'review'
+  | 'qualified'
+  | 'contact_approved'
+  | 'in_progress'
+  | 'won'
+  | 'lost';
+
+export type ConsentStatus = 'unknown' | 'opted_in' | 'not_allowed';
+
+export type ProspectRow = {
+  id: string;
+  company: string;
+  inn?: string | null;
+  website?: string | null;
+  domain?: string | null;
+  country: string;
+  city?: string | null;
+  sector?: string | null;
+  problem?: string | null;
+  evidenceUrl?: string | null;
+  evidenceNote?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  consentStatus: ConsentStatus;
+  consentBasis?: string | null;
+  score: number;
+  scoreReason?: string | null;
+  reviewReason?: string | null;
+  status: ProspectStatus;
+  proposalDraft?: string | null;
+  responsibleUserId?: string | null;
+  responsibleUser?: ClientUserSummary | null;
+  clientId?: string | null;
+  client?: { id: string; name: string } | null;
+  source?: string | null;
+  integration?: { id: string; name: string; code: string } | null;
+  payloadJson?: Record<string, unknown> | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProspectFilters = {
+  search?: string;
+  status?: ProspectStatus | '';
+  source?: string;
+  minScore?: string;
+  onlyOpen?: boolean;
+  take?: string;
+};
+
+export type ProspectSummary = {
+  total: number;
+  open: number;
+  newLastDay: number;
+  byStatus: Record<ProspectStatus, number>;
+  bySource: { source: string; count: number }[];
+};
+
+export type ProspectImportResult = {
+  success: true;
+  received: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  sentToReview: number;
+  errors: { index: number; error: string }[];
+};
+
+export type ProspectPayload = Partial<
+  Pick<
+    ProspectRow,
+    | 'company'
+    | 'inn'
+    | 'website'
+    | 'country'
+    | 'city'
+    | 'sector'
+    | 'problem'
+    | 'evidenceUrl'
+    | 'evidenceNote'
+    | 'contactEmail'
+    | 'contactPhone'
+  >
+> & { responsibleUserId?: string | null };
+
+export type ProspectHistoryItem = ClientHistoryItem;
+
+export async function fetchProspects(filters: ProspectFilters = {}) {
+  return apiRequest<{ items: ProspectRow[]; total: number }>(`/prospects${toQueryString(filters)}`);
+}
+
+export async function fetchProspectSummary() {
+  return apiRequest<ProspectSummary>('/prospects/summary');
+}
+
+export async function fetchProspectSources() {
+  return apiRequest<string[]>('/prospects/sources');
+}
+
+export async function fetchProspect(id: string) {
+  return apiRequest<ProspectRow>(`/prospects/${id}`);
+}
+
+export async function importProspects(payload: { csv?: string; items?: unknown[] }) {
+  return apiRequest<ProspectImportResult>('/prospects/import', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function updateProspect(id: string, payload: ProspectPayload) {
+  return apiRequest<ProspectRow>(`/prospects/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function changeProspectStatus(id: string, status: ProspectStatus, comment?: string) {
+  return apiRequest<ProspectRow>(`/prospects/${id}/change-status`, {
+    method: 'POST',
+    body: JSON.stringify({ status, comment: comment || undefined })
+  });
+}
+
+export async function setProspectConsent(id: string, consentStatus: ConsentStatus, basis?: string) {
+  return apiRequest<ProspectRow>(`/prospects/${id}/consent`, {
+    method: 'POST',
+    body: JSON.stringify({ consentStatus, basis: basis || undefined })
+  });
+}
+
+export async function addProspectNote(id: string, text: string) {
+  return apiRequest<{ success: true }>(`/prospects/${id}/notes`, {
+    method: 'POST',
+    body: JSON.stringify({ text })
+  });
+}
+
+export async function generateProspectProposal(id: string) {
+  return apiRequest<ProspectRow>(`/prospects/${id}/proposal`, { method: 'POST' });
+}
+
+export async function createClientFromProspect(id: string) {
+  return apiRequest<ProspectRow>(`/prospects/${id}/create-client`, { method: 'POST' });
+}
+
+export async function deleteProspect(id: string) {
+  return apiRequest<{ success: true }>(`/prospects/${id}`, { method: 'DELETE' });
+}
+
+export async function fetchProspectHistory(id: string) {
+  return apiRequest<ProspectHistoryItem[]>(`/prospects/${id}/history`);
+}
