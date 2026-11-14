@@ -34,6 +34,11 @@ export const FRESH_DAYS = 30;
 const MOSCOW_OFFSET_MS = 3 * 60 * 60 * 1000;
 const MAX_PAGE_SIZE = 200;
 
+const MISSING_DATA_LABELS: Record<string, string> = {
+  'legal-cases': 'арбитражные дела',
+  enforcements: 'исполнительные производства'
+};
+
 // Fields of a check that lists and cards need; the raw Checko answers stay in the database.
 export const checkSelect = {
   id: true,
@@ -148,6 +153,11 @@ export class CounterpartyService {
         continue;
       }
 
+      // For courts, bailiffs and the rest "not found" means there are no records.
+      if (index > 0 && answer.notFound) {
+        continue;
+      }
+
       errors[method] = answer.message ?? 'нет данных';
 
       // Without the main record there is nothing to check.
@@ -164,6 +174,19 @@ export class CounterpartyService {
 
     const summary = buildSummary(inn, raw);
     const result = verdictOf(summary);
+    // Missing courts or bailiffs data must not read as "nothing found". Finances are
+    // often absent for small or new companies and do not affect the verdict.
+    const missing = Object.keys(errors)
+      .filter((method) => method in MISSING_DATA_LABELS)
+      .map((method) => MISSING_DATA_LABELS[method]);
+
+    if (missing.length > 0) {
+      result.reasons.push(`Не получены данные: ${missing.join(', ')}`);
+
+      if (result.verdict === 'ok') {
+        result.verdict = 'attention';
+      }
+    }
 
     return this.save(inn, kind, options, {
       verdict: CounterpartyVerdict[result.verdict],

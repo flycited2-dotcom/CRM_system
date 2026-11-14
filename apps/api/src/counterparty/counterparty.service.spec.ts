@@ -159,6 +159,48 @@ describe('CounterpartyService', () => {
     expect(check.reasonsJson).toContain('Нет оценки надёжности');
   });
 
+  it('a company whose court or bailiff data did not arrive is never reported as clean', async () => {
+    prisma.counterpartyCheck.findFirst.mockResolvedValue(null);
+    checko.get.mockImplementation((method: string) =>
+      Promise.resolve(
+        method === 'enforcements'
+          ? { ok: false, requests: 0, message: 'timeout' }
+          : {
+              ok: true,
+              requests: 1,
+              data:
+                method === 'company'
+                  ? company
+                  : method === 'reliability'
+                    ? { Баланс: { Полож: 90, ТрВним: 10, Негатив: 0 }, Факторы: [] }
+                    : { Записи: [] }
+            }
+      )
+    );
+
+    const check = await service.check('7707083893', { trigger: 'manual' });
+
+    expect(check.verdict).toBe('attention');
+    expect(check.reasonsJson).toContain('Не получены данные: исполнительные производства');
+  });
+
+  it('"nothing found" for courts or bailiffs means no records, not missing data', async () => {
+    prisma.counterpartyCheck.findFirst.mockResolvedValue(null);
+    checko.get.mockImplementation((method: string) =>
+      Promise.resolve(
+        method === 'company'
+          ? { ok: true, requests: 1, data: company }
+          : method === 'reliability'
+            ? { ok: true, requests: 1, data: { Баланс: { Полож: 90, ТрВним: 10, Негатив: 0 }, Факторы: [] } }
+            : { ok: false, notFound: true, requests: 1, message: 'Записи не найдены' }
+      )
+    );
+
+    const check = await service.check('7707083893', { trigger: 'manual' });
+
+    expect(check).toMatchObject({ verdict: 'ok', reasonsJson: [] });
+  });
+
   it('counts automatic requests since midnight Moscow time, tender name searches included', async () => {
     prisma.counterpartyCheck.aggregate.mockResolvedValue({ _sum: { requestsUsed: 12 } });
     prisma.tender.count.mockResolvedValue(3);
