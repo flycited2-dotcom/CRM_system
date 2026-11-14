@@ -20,6 +20,7 @@ import type { AuthenticatedUser } from '../common/types/authenticated-user';
 import type { RequestContext } from '../common/types/request-context';
 import { ChangeTenderStatusDto } from './dto/change-tender-status.dto';
 import { CreateTenderDto } from './dto/create-tender.dto';
+import { SetCustomerInnDto } from './dto/set-customer-inn.dto';
 import { TenderQueryDto } from './dto/tender-query.dto';
 import { UpdateTenderDto } from './dto/update-tender.dto';
 import { TendersService } from './tenders.service';
@@ -77,6 +78,17 @@ export class TendersController {
     @Req() request: Request
   ) {
     return this.tendersService.changeStatus(id, dto, user, this.getRequestContext(request));
+  }
+
+  @Post(':id/customer-inn')
+  @Permissions('tenders.update')
+  setCustomerInn(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetCustomerInnDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request
+  ) {
+    return this.tendersService.setCustomerInn(id, dto.inn, user, this.getRequestContext(request));
   }
 
   @Delete(':id')

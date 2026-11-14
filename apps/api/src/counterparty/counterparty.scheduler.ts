@@ -90,7 +90,7 @@ export class CounterpartyScheduler implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private dailyLimit() {
+  dailyLimit() {
     const value = Number(this.configService.get<string>('CHECKO_AUTO_DAILY_REQUESTS'));
     return Number.isFinite(value) && value >= 0 ? value : DEFAULT_AUTO_DAILY_REQUESTS;
   }

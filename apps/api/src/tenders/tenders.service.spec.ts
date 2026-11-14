@@ -270,3 +270,39 @@ describe('TendersService.changeStatus', () => {
     );
   });
 });
+
+describe('TendersService.setCustomerInn', () => {
+  const prisma = { tender: { findFirst: jest.fn(), update: jest.fn() } };
+  const auditService = { log: jest.fn() };
+  const actor = { id: 'user-1' };
+  const context = { ipAddress: '127.0.0.1', userAgent: 'jest' };
+  const service = new TendersService(prisma as never, auditService as never);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.tender.findFirst.mockResolvedValue({ id: 'tender-1', customerInn: null });
+    prisma.tender.update.mockResolvedValue({ id: 'tender-1', customerInn: '7707083893' });
+  });
+
+  it('stores a valid customer INN and records who chose it', async () => {
+    await service.setCustomerInn('tender-1', ' 7707083893 ', actor as never, context);
+
+    expect(prisma.tender.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'tender-1' }, data: { customerInn: '7707083893', updatedBy: 'user-1' } })
+    );
+    expect(auditService.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'tender.customer_inn',
+        oldValue: { customerInn: null },
+        newValue: { customerInn: '7707083893' }
+      })
+    );
+  });
+
+  it('rejects an INN with wrong control digits', async () => {
+    await expect(service.setCustomerInn('tender-1', '7707083890', actor as never, context)).rejects.toThrow(
+      'ИНН'
+    );
+    expect(prisma.tender.update).not.toHaveBeenCalled();
+  });
+});

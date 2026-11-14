@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Integration, IntegrationType, Prisma, TenderStatus } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { AuditService } from '../audit/audit.service';
+import { isValidInn } from '../common/inn';
 import type { AuthenticatedUser } from '../common/types/authenticated-user';
 import type { RequestContext } from '../common/types/request-context';
 import { PrismaService } from '../prisma/prisma.service';
@@ -270,6 +271,35 @@ export class TendersService {
       entityType: 'tender',
       entityId: id,
       newValue: this.toAuditValue(dto),
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent
+    });
+
+    return tender;
+  }
+
+  /** Customer INN set by a person: typed in or chosen among the candidates found by name. */
+  async setCustomerInn(id: string, rawInn: string, actor: AuthenticatedUser, context: RequestContext) {
+    const inn = (rawInn ?? '').replace(/\s/g, '');
+
+    if (!isValidInn(inn)) {
+      throw new BadRequestException('ИНН указан неверно: проверьте цифры');
+    }
+
+    const current = await this.findById(id);
+    const tender = await this.prisma.tender.update({
+      where: { id },
+      data: { customerInn: inn, updatedBy: actor.id },
+      include: tenderInclude
+    });
+
+    await this.auditService.log({
+      userId: actor.id,
+      action: 'tender.customer_inn',
+      entityType: 'tender',
+      entityId: id,
+      oldValue: { customerInn: current.customerInn },
+      newValue: { customerInn: inn },
       ipAddress: context.ipAddress,
       userAgent: context.userAgent
     });
