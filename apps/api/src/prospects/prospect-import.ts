@@ -8,6 +8,7 @@
  * person can grant).
  */
 import { createHash } from 'crypto';
+import { isValidInn } from '../common/inn';
 import { isRecord, normalizeEmail, normalizePhone, text, type RawRecord } from '../integrations/normalize';
 
 export type ProspectConsent = 'unknown' | 'opted_in' | 'not_allowed';
@@ -139,25 +140,7 @@ export function siteDomain(website: string | undefined | null): string | undefin
   }
 }
 
-/** Russian INN: 10 digits for companies, 12 for individuals, with control digits. */
-export function isValidInn(value: string): boolean {
-  if (!/^\d{10}$|^\d{12}$/.test(value)) {
-    return false;
-  }
-
-  const digits = value.split('').map(Number);
-  const check = (weights: number[]) =>
-    (weights.reduce((sum, weight, index) => sum + weight * digits[index], 0) % 11) % 10;
-
-  if (digits.length === 10) {
-    return check([2, 4, 10, 3, 5, 9, 4, 6, 8]) === digits[9];
-  }
-
-  return (
-    check([7, 2, 4, 10, 3, 5, 9, 4, 6, 8]) === digits[10] &&
-    check([3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8]) === digits[11]
-  );
-}
+export { isValidInn };
 
 const LEGAL_FORMS = new Set([
   'ооо', 'оао', 'зао', 'пао', 'ао', 'нао', 'ип', 'тоо', 'чуп', 'уп', 'муп', 'гуп', 'фгуп', 'ано', 'нко',
