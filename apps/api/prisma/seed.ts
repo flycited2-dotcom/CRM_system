@@ -27,6 +27,8 @@ const permissions = [
   ['prospects.create', 'Импорт найденных компаний'],
   ['prospects.update', 'Работа с найденными компаниями'],
   ['prospects.delete', 'Удаление найденных компаний'],
+  ['counterparty.view', 'Просмотр проверок контрагентов'],
+  ['counterparty.check', 'Запуск проверки контрагента'],
   ['roles.view', 'Просмотр ролей'],
   ['work_sessions.view', 'Просмотр рабочих сессий'],
   ['audit.view', 'Просмотр журнала действий'],
@@ -101,7 +103,9 @@ async function main() {
       'tenders.update',
       'prospects.view',
       'prospects.create',
-      'prospects.update'
+      'prospects.update',
+      'counterparty.view',
+      'counterparty.check'
     ].includes(permission.code)
   );
 
@@ -132,7 +136,8 @@ async function main() {
       'leads.convert',
       'tenders.view',
       'tenders.create',
-      'tenders.update'
+      'tenders.update',
+      'counterparty.view'
     ].includes(permission.code)
   );
 

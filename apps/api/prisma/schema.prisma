@@ -108,32 +108,33 @@ enum ConsentStatus {
 }
 
 model User {
-  id             String         @id @default(uuid()) @db.Uuid
-  fullName       String         @map("full_name")
-  email          String         @unique
-  phone          String?
-  passwordHash   String         @map("password_hash")
-  roleId         String         @map("role_id") @db.Uuid
-  role           Role           @relation(fields: [roleId], references: [id])
-  status         UserStatus     @default(active)
-  avatarUrl      String?        @map("avatar_url")
-  lastLoginAt    DateTime?      @map("last_login_at")
-  lastLogoutAt   DateTime?      @map("last_logout_at")
-  isActive       Boolean        @default(true) @map("is_active")
-  createdAt      DateTime       @default(now()) @map("created_at")
-  updatedAt      DateTime       @updatedAt @map("updated_at")
-  deletedAt      DateTime?      @map("deleted_at")
-  createdBy      String?        @map("created_by") @db.Uuid
-  updatedBy      String?        @map("updated_by") @db.Uuid
-  refreshTokens  RefreshToken[]
-  workSessions   WorkSession[]
-  activityLogs   ActivityLog[]
-  assignedClients Client[]       @relation("ClientResponsible")
-  assignedLeads   Lead[]         @relation("LeadResponsible")
-  assignedTenders Tender[]       @relation("TenderResponsible")
-  assignedProspects Prospect[]   @relation("ProspectResponsible")
-  clientComments ClientComment[] @relation("ClientCommentAuthor")
-  clientFiles    ClientFile[]    @relation("ClientFileUploader")
+  id                 String              @id @default(uuid()) @db.Uuid
+  fullName           String              @map("full_name")
+  email              String              @unique
+  phone              String?
+  passwordHash       String              @map("password_hash")
+  roleId             String              @map("role_id") @db.Uuid
+  role               Role                @relation(fields: [roleId], references: [id])
+  status             UserStatus          @default(active)
+  avatarUrl          String?             @map("avatar_url")
+  lastLoginAt        DateTime?           @map("last_login_at")
+  lastLogoutAt       DateTime?           @map("last_logout_at")
+  isActive           Boolean             @default(true) @map("is_active")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+  deletedAt          DateTime?           @map("deleted_at")
+  createdBy          String?             @map("created_by") @db.Uuid
+  updatedBy          String?             @map("updated_by") @db.Uuid
+  refreshTokens      RefreshToken[]
+  workSessions       WorkSession[]
+  activityLogs       ActivityLog[]
+  assignedClients    Client[]            @relation("ClientResponsible")
+  assignedLeads      Lead[]              @relation("LeadResponsible")
+  assignedTenders    Tender[]            @relation("TenderResponsible")
+  assignedProspects  Prospect[]          @relation("ProspectResponsible")
+  counterpartyChecks CounterpartyCheck[]
+  clientComments     ClientComment[]     @relation("ClientCommentAuthor")
+  clientFiles        ClientFile[]        @relation("ClientFileUploader")
 
   @@map("users")
 }
@@ -175,15 +176,15 @@ model RolePermission {
 }
 
 model RefreshToken {
-  id          String    @id @default(uuid()) @db.Uuid
-  userId      String    @map("user_id") @db.Uuid
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash   String    @unique @map("token_hash")
-  expiresAt   DateTime  @map("expires_at")
-  revokedAt   DateTime? @map("revoked_at")
-  ipAddress   String?   @map("ip_address")
-  userAgent   String?   @map("user_agent")
-  createdAt   DateTime  @default(now()) @map("created_at")
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  ipAddress String?   @map("ip_address")
+  userAgent String?   @map("user_agent")
+  createdAt DateTime  @default(now()) @map("created_at")
 
   @@map("refresh_tokens")
 }
@@ -256,45 +257,45 @@ model Client {
 }
 
 model Lead {
-  id                String     @id @default(uuid()) @db.Uuid
+  id                String       @id @default(uuid()) @db.Uuid
   source            String?
   site              String?
-  pageUrl           String?    @map("page_url")
-  utmSource         String?    @map("utm_source")
-  utmMedium         String?    @map("utm_medium")
-  utmCampaign       String?    @map("utm_campaign")
-  utmContent        String?    @map("utm_content")
-  utmTerm           String?    @map("utm_term")
+  pageUrl           String?      @map("page_url")
+  utmSource         String?      @map("utm_source")
+  utmMedium         String?      @map("utm_medium")
+  utmCampaign       String?      @map("utm_campaign")
+  utmContent        String?      @map("utm_content")
+  utmTerm           String?      @map("utm_term")
   name              String?
   phone             String?
   email             String?
   telegram          String?
   message           String?
-  productInterest   String?    @map("product_interest")
+  productInterest   String?      @map("product_interest")
   city              String?
-  ipAddress         String?    @map("ip_address")
-  status            LeadStatus @default(new)
-  responsibleUserId String?    @map("responsible_user_id") @db.Uuid
-  responsibleUser   User?      @relation("LeadResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
-  clientId          String?    @map("client_id") @db.Uuid
-  client            Client?    @relation(fields: [clientId], references: [id], onDelete: SetNull)
-  dealId            String?    @map("deal_id") @db.Uuid
+  ipAddress         String?      @map("ip_address")
+  status            LeadStatus   @default(new)
+  responsibleUserId String?      @map("responsible_user_id") @db.Uuid
+  responsibleUser   User?        @relation("LeadResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
+  clientId          String?      @map("client_id") @db.Uuid
+  client            Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  dealId            String?      @map("deal_id") @db.Uuid
   // Set when the lead arrived through the intake API. externalId is the id the
   // source system gave the request: a repeated delivery must not create a second lead.
-  integrationId     String?    @map("integration_id") @db.Uuid
+  integrationId     String?      @map("integration_id") @db.Uuid
   integration       Integration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
-  externalId        String?    @map("external_id")
+  externalId        String?      @map("external_id")
   // Earlier lead with the same phone or email, if one was found on arrival.
-  duplicateOfId     String?    @map("duplicate_of_id") @db.Uuid
-  receivedAt        DateTime   @default(now()) @map("received_at")
-  firstResponseAt   DateTime?  @map("first_response_at")
-  closedAt          DateTime?  @map("closed_at")
-  closeReason       String?    @map("close_reason")
-  createdAt         DateTime   @default(now()) @map("created_at")
-  updatedAt         DateTime   @updatedAt @map("updated_at")
-  deletedAt         DateTime?  @map("deleted_at")
-  createdBy         String?    @map("created_by") @db.Uuid
-  updatedBy         String?    @map("updated_by") @db.Uuid
+  duplicateOfId     String?      @map("duplicate_of_id") @db.Uuid
+  receivedAt        DateTime     @default(now()) @map("received_at")
+  firstResponseAt   DateTime?    @map("first_response_at")
+  closedAt          DateTime?    @map("closed_at")
+  closeReason       String?      @map("close_reason")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+  deletedAt         DateTime?    @map("deleted_at")
+  createdBy         String?      @map("created_by") @db.Uuid
+  updatedBy         String?      @map("updated_by") @db.Uuid
 
   @@unique([integrationId, externalId])
   @@index([status])
@@ -354,55 +355,61 @@ model IntegrationLog {
 }
 
 model Tender {
-  id                 String       @id @default(uuid()) @db.Uuid
-  title              String
-  tenderNumber       String?      @map("tender_number")
-  platform           String?
-  url                String?
-  customerName       String?      @map("customer_name")
-  region             String?
-  nmck               Decimal?     @db.Decimal(18, 2)
-  publishDate        DateTime?    @map("publish_date")
-  submissionDeadline DateTime?    @map("submission_deadline")
-  auctionDate        DateTime?    @map("auction_date")
-  procurementLaw     String?      @map("procurement_law")
+  id                    String       @id @default(uuid()) @db.Uuid
+  title                 String
+  tenderNumber          String?      @map("tender_number")
+  platform              String?
+  url                   String?
+  customerName          String?      @map("customer_name")
+  region                String?
+  nmck                  Decimal?     @db.Decimal(18, 2)
+  publishDate           DateTime?    @map("publish_date")
+  submissionDeadline    DateTime?    @map("submission_deadline")
+  auctionDate           DateTime?    @map("auction_date")
+  procurementLaw        String?      @map("procurement_law")
   // Auction, request for quotations, ... as the procurement notice names it.
-  procedureType      String?      @map("procedure_type")
-  category           String?
+  procedureType         String?      @map("procedure_type")
+  category              String?
   // Parser's relevance bucket: hot / review / wide.
-  priority           String?
-  status             TenderStatus @default(found)
-  responsibleUserId  String?      @map("responsible_user_id") @db.Uuid
-  responsibleUser    User?        @relation("TenderResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
-  requirements       String?
-  result             String?
-  margin             Decimal?     @db.Decimal(18, 2)
-  comment            String?
+  priority              String?
+  status                TenderStatus @default(found)
+  responsibleUserId     String?      @map("responsible_user_id") @db.Uuid
+  responsibleUser       User?        @relation("TenderResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
+  requirements          String?
+  result                String?
+  margin                Decimal?     @db.Decimal(18, 2)
+  comment               String?
   // When the team decided to work on the tender.
-  takenAt            DateTime?    @map("taken_at")
+  takenAt               DateTime?    @map("taken_at")
   // Work fields as the work journal last sent them: tells a change made in the
   // journal from one made in the CRM.
-  journalJson        Json?        @map("journal_json")
-  source             String?
-  integrationId      String?      @map("integration_id") @db.Uuid
-  integration        Integration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  journalJson           Json?        @map("journal_json")
+  source                String?
+  integrationId         String?      @map("integration_id") @db.Uuid
+  integration           Integration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
   // "<source>:<number>" as the source system identifies the tender; the key the
   // intake API upserts on.
-  externalKey        String?      @unique @map("external_key")
+  externalKey           String?      @unique @map("external_key")
   // Number in the original procurement system, when an aggregator card was resolved.
-  officialNumber     String?      @map("official_number")
-  officialUrl        String?      @map("official_url")
-  documentsUrl       String?      @map("documents_url")
+  officialNumber        String?      @map("official_number")
+  officialUrl           String?      @map("official_url")
+  documentsUrl          String?      @map("documents_url")
+  // Customer INN: given by a source or chosen by a person among the candidates the
+  // counterparty check found by the customer's name.
+  customerInn           String?      @map("customer_inn")
+  customerInnCandidates Json?        @map("customer_inn_candidates")
+  customerInnSearchedAt DateTime?    @map("customer_inn_searched_at")
   // Source-specific fields kept as received (match reasons, confidence, ...).
-  payloadJson        Json?        @map("payload_json")
-  firstSeenAt        DateTime     @default(now()) @map("first_seen_at")
-  lastSeenAt         DateTime     @default(now()) @map("last_seen_at")
-  createdAt          DateTime     @default(now()) @map("created_at")
-  updatedAt          DateTime     @updatedAt @map("updated_at")
-  deletedAt          DateTime?    @map("deleted_at")
-  createdBy          String?      @map("created_by") @db.Uuid
-  updatedBy          String?      @map("updated_by") @db.Uuid
+  payloadJson           Json?        @map("payload_json")
+  firstSeenAt           DateTime     @default(now()) @map("first_seen_at")
+  lastSeenAt            DateTime     @default(now()) @map("last_seen_at")
+  createdAt             DateTime     @default(now()) @map("created_at")
+  updatedAt             DateTime     @updatedAt @map("updated_at")
+  deletedAt             DateTime?    @map("deleted_at")
+  createdBy             String?      @map("created_by") @db.Uuid
+  updatedBy             String?      @map("updated_by") @db.Uuid
 
+  @@index([customerInn])
   @@index([status])
   @@index([submissionDeadline])
   @@index([responsibleUserId])
@@ -519,4 +526,42 @@ model Prospect {
   @@index([deletedAt])
   @@index([createdAt])
   @@map("prospects")
+}
+
+enum CounterpartyVerdict {
+  ok
+  attention
+  risk
+  not_found
+  error
+}
+
+// One reliability check of a company or entrepreneur by INN (data from Checko).
+// Kept per check, so the latest one is shown everywhere the INN appears and the
+// history of checks is preserved.
+model CounterpartyCheck {
+  id           String              @id @default(uuid()) @db.Uuid
+  inn          String
+  ogrn         String?
+  name         String?
+  // company | entrepreneur
+  kind         String
+  verdict      CounterpartyVerdict
+  reasonsJson  Json                @map("reasons_json")
+  summaryJson  Json?               @map("summary_json")
+  rawJson      Json?               @map("raw_json")
+  requestsUsed Int                 @default(0) @map("requests_used")
+  // manual | tender | prospect | client
+  trigger      String
+  entityType   String?             @map("entity_type")
+  entityId     String?             @map("entity_id") @db.Uuid
+  error        String?
+  checkedAt    DateTime            @default(now()) @map("checked_at")
+  checkedById  String?             @map("checked_by_id") @db.Uuid
+  checkedBy    User?               @relation(fields: [checkedById], references: [id], onDelete: SetNull)
+
+  @@index([inn, checkedAt])
+  @@index([checkedAt])
+  @@index([entityType, entityId])
+  @@map("counterparty_checks")
 }
