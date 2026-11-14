@@ -7,6 +7,7 @@ import { AppService } from './app.service';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { ClientsModule } from './clients/clients.module';
+import { CounterpartyModule } from './counterparty/counterparty.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { LeadsModule } from './leads/leads.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -51,6 +52,7 @@ import { WorkSessionsModule } from './work-sessions/work-sessions.module';
     LeadsModule,
     TendersModule,
     ProspectsModule,
+    CounterpartyModule,
     IntegrationsModule,
     UsersModule,
     RolesModule
