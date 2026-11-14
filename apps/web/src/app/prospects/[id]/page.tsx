@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '../../../components/app-shell';
+import { CounterpartyPanel } from '../../../components/counterparty-panel';
 import {
   addProspectNote,
   ApiError,
@@ -29,6 +30,7 @@ const tabs = [
   ['overview', 'Общее'],
   ['work', 'Работа'],
   ['edit', 'Данные'],
+  ['counterparty', 'Проверка'],
   ['history', 'История']
 ] as const;
 
@@ -527,6 +529,10 @@ export default function ProspectPage() {
                 </button>
               </div>
             </form>
+          ) : null}
+
+          {activeTab === 'counterparty' ? (
+            <CounterpartyPanel entityId={prospect.id} entityType="prospect" inn={prospect.inn} />
           ) : null}
 
           {activeTab === 'history' ? (

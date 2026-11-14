@@ -3,6 +3,7 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '../../../components/app-shell';
+import { CounterpartyPanel } from '../../../components/counterparty-panel';
 import {
   addClientComment,
   addClientContact,
@@ -25,6 +26,7 @@ const tabs = [
   ['contacts', 'Контакты'],
   ['comments', 'Комментарии'],
   ['files', 'Файлы'],
+  ['counterparty', 'Проверка'],
   ['history', 'История'],
   ['deals', 'Сделки'],
   ['tasks', 'Задачи'],
@@ -429,6 +431,10 @@ export default function ClientCardPage() {
                   </button>
                 </form>
               </div>
+            ) : null}
+
+            {activeTab === 'counterparty' ? (
+              <CounterpartyPanel entityId={client.id} entityType="client" inn={client.inn} />
             ) : null}
 
             {activeTab === 'history' ? (

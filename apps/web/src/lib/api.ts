@@ -548,6 +548,10 @@ export type TenderRow = {
   officialNumber?: string | null;
   officialUrl?: string | null;
   documentsUrl?: string | null;
+  customerInn?: string | null;
+  // Companies found by the customer's name; a person picks the right one.
+  customerInnCandidates?: CounterpartyCandidate[] | null;
+  customerInnSearchedAt?: string | null;
   payloadJson?: {
     sourceUrl?: string | null;
     sourceStatus?: string | null;
@@ -871,4 +875,129 @@ export async function deleteProspect(id: string) {
 
 export async function fetchProspectHistory(id: string) {
   return apiRequest<ProspectHistoryItem[]>(`/prospects/${id}/history`);
+}
+
+// --- Counterparty checks ---------------------------------------------------
+
+export type CounterpartyVerdict = 'ok' | 'attention' | 'risk' | 'not_found' | 'error';
+
+export type CounterpartyCandidate = {
+  inn: string;
+  ogrn?: string;
+  name: string;
+  region?: string;
+  address?: string;
+  status?: string;
+};
+
+export type CounterpartySummary = {
+  inn: string;
+  kind: 'company' | 'entrepreneur';
+  name: string;
+  fullName?: string;
+  ogrn?: string;
+  status?: string;
+  active: boolean;
+  liquidation?: { date?: string; reason?: string };
+  registeredAt?: string;
+  region?: string;
+  address?: string;
+  okved?: string;
+  employees?: number;
+  taxDebt?: number;
+  reliability?: {
+    balance?: { positive: number; attention: number; negative: number };
+    scale?: number;
+    nominal?: { level: number; text?: string };
+    financial?: { level: number; text?: string };
+    positive: string[];
+    attention: string[];
+    negative: string[];
+  };
+  legalCases: {
+    total: number;
+    claimSum: number;
+    last12Months: number;
+    items: { number?: string; date?: string; court?: string; claim?: number; url?: string; plaintiff?: string }[];
+  };
+  enforcements: {
+    count: number;
+    debtLeft: number;
+    items: { number?: string; date?: string; subject?: string; debt?: number; left?: number }[];
+  };
+  finances?: { year: number; revenue?: number; profit?: number }[];
+};
+
+export type CounterpartyCheck = {
+  id: string;
+  inn: string;
+  ogrn?: string | null;
+  name?: string | null;
+  kind: 'company' | 'entrepreneur';
+  verdict: CounterpartyVerdict;
+  reasonsJson: string[];
+  summaryJson?: CounterpartySummary | null;
+  requestsUsed: number;
+  trigger: 'manual' | 'tender' | 'prospect' | 'client';
+  entityType?: string | null;
+  entityId?: string | null;
+  error?: string | null;
+  checkedAt: string;
+  checkedBy?: { id: string; fullName: string } | null;
+};
+
+export type CounterpartyCheckResult = {
+  check: CounterpartyCheck | null;
+  client: { id: string; name: string } | null;
+};
+
+export type CounterpartyStatus = {
+  configured: boolean;
+  requestsToday: number;
+  autoRequestsToday: number;
+  autoDailyLimit: number;
+  checko: { todayRequestCount?: number; balance?: number };
+};
+
+export async function fetchCounterpartyStatus() {
+  return apiRequest<CounterpartyStatus>('/counterparty/status');
+}
+
+export async function fetchCounterpartyChecks(filters: { search?: string; verdict?: string; take?: number } = {}) {
+  const query = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== '') {
+      query.set(key, String(value));
+    }
+  }
+
+  return apiRequest<{ items: CounterpartyCheck[]; total: number }>(`/counterparty/checks?${query.toString()}`);
+}
+
+export async function fetchLatestCounterpartyCheck(inn: string) {
+  return apiRequest<CounterpartyCheckResult>(`/counterparty/checks/latest?inn=${encodeURIComponent(inn)}`);
+}
+
+export async function runCounterpartyCheck(payload: {
+  inn: string;
+  force?: boolean;
+  entityType?: 'tender' | 'client' | 'prospect';
+  entityId?: string;
+}) {
+  return apiRequest<CounterpartyCheckResult>('/counterparty/check', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function searchCounterparties(query: string) {
+  return apiRequest<CounterpartyCandidate[]>(`/counterparty/search?query=${encodeURIComponent(query)}`);
+}
+
+export async function setTenderCustomerInn(id: string, inn: string) {
+  return apiRequest<TenderRow>(`/tenders/${id}/customer-inn`, {
+    method: 'POST',
+    body: JSON.stringify({ inn })
+  });
 }

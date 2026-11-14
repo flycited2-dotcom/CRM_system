@@ -25,6 +25,12 @@ const navigation: NavigationItem[] = [
     title: 'Поиск клиентов',
     permission: 'prospects.view'
   },
+  {
+    href: '/counterparties',
+    label: 'Проверка контрагентов',
+    title: 'Проверка контрагентов',
+    permission: 'counterparty.view'
+  },
   { href: '/users', label: 'Сотрудники', title: 'Сотрудники', permission: 'users.view' },
   {
     href: '/settings/integrations',

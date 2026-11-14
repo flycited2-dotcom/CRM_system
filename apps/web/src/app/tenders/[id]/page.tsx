@@ -3,12 +3,14 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '../../../components/app-shell';
+import { CounterpartyPanel } from '../../../components/counterparty-panel';
 import {
   ApiError,
   changeTenderStatus,
   fetchTender,
   fetchTenderHistory,
   fetchUsers,
+  setTenderCustomerInn,
   updateTender,
   type TenderHistoryItem,
   type TenderRow,
@@ -26,6 +28,7 @@ import {
 const tabs = [
   ['overview', 'Общее'],
   ['work', 'Работа'],
+  ['counterparty', 'Проверка заказчика'],
   ['history', 'История']
 ] as const;
 
@@ -44,6 +47,7 @@ const historyLabels: Record<string, string> = {
   'tender.create': 'Создан вручную',
   'tender.update': 'Изменён',
   'tender.status': 'Смена статуса',
+  'tender.customer_inn': 'Указан ИНН заказчика',
   'tender.delete': 'Удалён'
 };
 
@@ -210,7 +214,10 @@ export default function TenderPage() {
                 <div className="detail-row">
                   <strong>Заказчик</strong>
                   <span>{tender.customerName ?? '—'}</span>
-                  <small>{tender.region ?? 'Регион не указан'}</small>
+                  <small>
+                    {tender.region ?? 'Регион не указан'}
+                    {tender.customerInn ? ` · ИНН ${tender.customerInn}` : ''}
+                  </small>
                 </div>
                 <div className="detail-row">
                   <strong>НМЦК</strong>
@@ -354,6 +361,20 @@ export default function TenderPage() {
                   </button>
                 </div>
               </form>
+            ) : null}
+
+            {activeTab === 'counterparty' ? (
+              <CounterpartyPanel
+                candidates={tender.customerInnCandidates}
+                entityId={tender.id}
+                entityType="tender"
+                inn={tender.customerInn}
+                searchedAt={tender.customerInnSearchedAt}
+                onChooseInn={async (inn) => {
+                  await setTenderCustomerInn(tender.id, inn);
+                  await load();
+                }}
+              />
             ) : null}
 
             {activeTab === 'history' ? (
